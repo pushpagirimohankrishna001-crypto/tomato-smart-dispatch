@@ -40,3 +40,29 @@ http://127.0.0.1:8000/docs
 
 ## Developer
 Mohan Krishna
+
+## Project Architecture
+
+The system follows a backend API architecture.
+
+Customer/Admin/Rider
+        |
+        v
+   FastAPI Backend
+        |
+        v
+   Business Logic
+        |
+        v
+    MySQL Database
+
+## System Modules
+
+1. User Authentication
+2. Order Management
+3. Rider Management
+4. Rider Assignment
+5. Order Tracking
+6. ETA Calculation
+7. Payment Integration
+8. Customer Support
