@@ -1,0 +1,2 @@
+SECRET_KEY=tomato_dispatch_secure_key_2026_change_this
+PAYMENT_WEBHOOK_SECRET=tomato_payment_webhook_secret_change_later
