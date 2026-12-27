@@ -1,1 +1,319 @@
 
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tomato Smart Dispatch</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #fff5f0;
+            margin: 0;
+        }
+        
+        header {
+            background: #e53935;
+            color: white;
+            text-align: center;
+            padding: 22px;
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 450px;
+            background: white;
+            margin: 30px auto;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #ccc;
+            box-sizing: border-box;
+        }
+        
+        h2 {
+            text-align: center;
+            color: #e53935;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #e53935;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 16px;
+        }
+        
+        #loginResult,
+        #trackResult {
+            margin-top: 15px;
+            overflow-wrap: anywhere;
+        }
+        
+        #map {
+            height: 300px;
+            width: 100%;
+            margin-top: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+        
+        pre {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>🍅 Tomato Smart Dispatch</h1>
+        <p>Smart Delivery Management System</p>
+    </header>
+
+    <div class="container">
+        <h2>Customer Login</h2>
+
+        <input type="email" id="email" placeholder="Enter Email">
+        <input type="password" id="password" placeholder="Enter Password">
+
+        <button id="loginBtn">Login</button>
+
+        <p id="loginResult"></p>
+    </div>
+
+    <div class="container">
+        <h2>Track Your Order</h2>
+
+        <input type="number" id="orderId" placeholder="Enter Order ID">
+
+        <button id="trackBtn">Track Order</button>
+
+        <div id="trackResult"></div>
+
+        <h2 id="mapTitle" style="display:none;">
+            🚚 Live Rider Location
+        </h2>
+
+        <div id="map"></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+
+        let map = null;
+        let riderMarker = null;
+        let liveTrackingTimer = null;
+        let currentOrderId = null;
+
+
+        // LOGIN
+
+        document.getElementById("loginBtn").addEventListener("click", async function() {
+
+            const email = document.getElementById("email").value;
+            const password = document.getElementById("password").value;
+            const result = document.getElementById("loginResult");
+
+            if (!email || !password) {
+                result.innerText = "Enter email and password";
+                return;
+            }
+
+            try {
+                const response = await fetch(API_URL + "/login", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        password: password
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    result.innerText = data.detail || "Login failed";
+                    return;
+                }
+
+                const token = data.access_token || data.token;
+
+                if (token) {
+                    localStorage.setItem("token", token);
+                }
+
+                result.innerText = "Login successful!";
+
+            } catch (error) {
+                result.innerText = "Backend connection failed";
+            }
+
+        });
+
+
+        // GET LATEST RIDER LOCATION
+
+        async function updateRiderLocation() {
+
+            const token = localStorage.getItem("token");
+
+            if (!token || !currentOrderId) {
+                return;
+            }
+
+            try {
+
+                const response = await fetch(
+                    API_URL + "/orders/" + currentOrderId + "/track", {
+                        method: "GET",
+                        headers: {
+                            "Authorization": "Bearer " + token
+                        }
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    document.getElementById("trackResult").innerText =
+                        data.detail || "Tracking failed";
+                    return;
+                }
+
+                const latitude = Number(data.latitude);
+                const longitude = Number(data.longitude);
+
+                const validLocation =
+                    data.latitude !== null &&
+                    data.latitude !== undefined &&
+                    data.latitude !== "" &&
+                    data.longitude !== null &&
+                    data.longitude !== undefined &&
+                    data.longitude !== "" &&
+                    Number.isFinite(latitude) &&
+                    Number.isFinite(longitude) &&
+                    latitude >= -90 &&
+                    latitude <= 90 &&
+                    longitude >= -180 &&
+                    longitude <= 180;
+
+                if (!validLocation) {
+                    document.getElementById("trackResult").innerText =
+                        "Rider GPS location is not available.";
+                    return;
+                }
+
+                document.getElementById("trackResult").innerHTML =
+                    "<p><b>Order ID:</b> " + currentOrderId + "</p>" +
+                    "<p><b>Rider Name:</b> " + (data.rider_name || "Rider") + "</p>" +
+                    "<p><b>Latitude:</b> " + latitude + "</p>" +
+                    "<p><b>Longitude:</b> " + longitude + "</p>" +
+                    "<p style='color:green'><b>Live tracking active</b></p>";
+
+                document.getElementById("map").style.display = "block";
+                document.getElementById("mapTitle").style.display = "block";
+
+                if (map === null) {
+
+                    map = L.map("map").setView(
+                        [latitude, longitude], 15
+                    );
+
+                    L.tileLayer(
+                        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                            attribution: '&copy; OpenStreetMap contributors'
+                        }
+                    ).addTo(map);
+
+                }
+
+                if (riderMarker === null) {
+
+                    riderMarker = L.marker([
+                        latitude,
+                        longitude
+                    ]).addTo(map);
+
+                    riderMarker.bindPopup("🚚 Rider Location");
+
+                } else {
+
+                    riderMarker.setLatLng([
+                        latitude,
+                        longitude
+                    ]);
+
+                }
+
+                map.panTo([latitude, longitude]);
+
+            } catch (error) {
+
+                document.getElementById("trackResult").innerText =
+                    "Tracking connection failed";
+
+            }
+
+        }
+
+
+        // TRACK ORDER
+
+        document.getElementById("trackBtn").addEventListener("click", async function() {
+
+            const orderId = document.getElementById("orderId").value;
+            const token = localStorage.getItem("token");
+
+            if (!orderId) {
+                document.getElementById("trackResult").innerText =
+                    "Please enter Order ID";
+                return;
+            }
+
+            if (!token) {
+                document.getElementById("trackResult").innerText =
+                    "Please login first";
+                return;
+            }
+
+            currentOrderId = orderId;
+
+            if (liveTrackingTimer !== null) {
+                clearInterval(liveTrackingTimer);
+            }
+
+            await updateRiderLocation();
+
+            liveTrackingTimer = setInterval(
+                updateRiderLocation,
+                5000
+            );
+
+        });
+    </script>
+
+</body>
+
+</html>
