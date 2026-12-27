@@ -1,36 +1,34 @@
-# Tomato Smart Dispatch API
+# Tomato Smart Dispatch
 
 ## Project Description
-Tomato Smart Dispatch is a smart food delivery dispatch system developed using Python, FastAPI and MySQL.
+Tomato Smart Dispatch is an AI-based smart delivery management system that helps manage customer orders, rider assignments, real-time rider tracking, and payment verification.
+
+## Features
+- Customer Registration and Login
+- JWT Authentication
+- Order Management
+- Rider Assignment
+- Live Rider Location Tracking
+- Interactive Map Integration
+- Delivery Status Updates
+- Payment Webhook Verification
+- AI Customer Support
+- MySQL Database Integration
 
 ## Technologies Used
 - Python
 - FastAPI
 - MySQL
-- SQLAlchemy
+- HTML, CSS, JavaScript
+- Leaflet Maps
 - JWT Authentication
-- Git and GitHub
-
-## Features
-- User Registration and Login
-- JWT Authentication
-- Order Management
-- Rider Management
-- Nearest Rider Assignment
-- Live Rider Location Updates
-- Order Tracking
-- Estimated Delivery Time Calculation
-- Order Status Updates
-- Payment Webhook Integration
-- Customer Support API
 
 ## Installation
-
 Install dependencies:
 
 pip install -r requirements.txt
 
-## Run the Project
+## Run Application
 
 uvicorn main:app --reload
 
@@ -38,31 +36,5 @@ uvicorn main:app --reload
 
 http://127.0.0.1:8000/docs
 
-## Developer
-Mohan Krishna
-
-## Project Architecture
-
-The system follows a backend API architecture.
-
-Customer/Admin/Rider
-        |
-        v
-   FastAPI Backend
-        |
-        v
-   Business Logic
-        |
-        v
-    MySQL Database
-
-## System Modules
-
-1. User Authentication
-2. Order Management
-3. Rider Management
-4. Rider Assignment
-5. Order Tracking
-6. ETA Calculation
-7. Payment Integration
-8. Customer Support
+## Project Status
+Development and testing completed.
