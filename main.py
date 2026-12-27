@@ -1,4 +1,6 @@
 import os
+from dotenv import load_dotenv
+from fastapi.responses import FileResponse
 import math
 import hmac
 import hashlib
@@ -26,9 +28,22 @@ Base.metadata.create_all(bind=engine)
 
 # FASTAPI APP
 app = FastAPI(title="Tomato Smart Dispatch API")
+from fastapi.staticfiles import StaticFiles
+
+app.mount("/static", StaticFiles(directory="static"), name="static")
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:5500"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # SETTINGS
+load_dotenv()
 SECRET_KEY = os.getenv("SECRET_KEY")
 ALGORITHM = "HS256"
 PAYMENT_WEBHOOK_SECRET = os.getenv("PAYMENT_WEBHOOK_SECRET")
@@ -127,8 +142,7 @@ def calculate_distance(lat1, lon1, lat2, lon2):
 # HOME
 @app.get("/")
 def home():
-    return {
-        "message": "Tomato Smart Dispatch API is running"
+    return FileResponse("static/index.html")
     }
 
 
@@ -382,6 +396,29 @@ def update_rider_location(
     return {"message": "Rider location updated successfully"}
 
 
+# AUTOMATIC RIDER MOVEMENT SIMULATION
+import threading
+import time
+
+def simulate_rider_movement():
+    while True:
+        db = SessionLocal()
+        riders = db.query(models.Rider).all()
+
+        for rider in riders:
+            rider.latitude += 0.0001
+            rider.longitude += 0.0001
+
+        db.commit()
+        db.close()
+        time.sleep(5)
+
+threading.Thread(
+    target=simulate_rider_movement,
+    daemon=True
+).start()
+
+
 # ASSIGN NEAREST RIDER
 @app.post("/orders/{order_id}/assign-rider")
 def assign_rider(
@@ -486,6 +523,7 @@ def track_order(
 
     return {
         "order_id": order.id,
+        "rider_id":rider.id,
         "rider_name": rider.name,
         "latitude": rider.latitude,
         "longitude": rider.longitude
